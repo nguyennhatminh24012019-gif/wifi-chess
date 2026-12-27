@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wifi Chess</title>
+<meta name="claude:search" content="Wifi Chess is a simple board game page with two games: Western chess and Chinese chess (xiangqi). Play against a friend on the same device or against a simple computer opponent, with legal-move dots, check warnings and undo. The interface can be switched between Vietnamese, English and Chinese.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;600&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16204a;--bg2:#1f2c62;--ink:#f4f1ea;--mute:#b8c0e0;--acc:#ff6b4a;--line:#5a3712}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(circle at 50% -20%,#2d3f8c,var(--bg) 60%);background-color:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:760px;margin:0 auto;padding:16px 16px 6px}
+h1{font:800 40px/1.05 "Baloo 2",system-ui,sans-serif;margin:0;display:flex;align-items:center;gap:10px;flex:1}
+h1 svg{width:40px;height:40px;flex:none}
+select,button{font:600 16px "Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);background:var(--bg2);border:2px solid #34458f;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover,select:hover{border-color:#5668b8}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a1010}
+button:disabled{opacity:.45;cursor:default}
+.bar{display:flex;flex-wrap:wrap;gap:8px;max-width:760px;margin:0 auto;padding:6px 16px;justify-content:center}
+.seg{display:flex;gap:4px;background:#0f1738;padding:4px;border-radius:15px}
+.seg button{border:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--acc)}
+#status{text-align:center;font-weight:600;min-height:28px;margin:6px 16px 10px;color:var(--mute)}
+#status b{color:var(--ink)}
+#status .chk{color:var(--acc)}
+main{display:flex;justify-content:center;padding:0 12px 28px}
+.wrap{position:relative;padding:12px;border-radius:18px;background:#7a4a1f;box-shadow:0 18px 40px #0008,inset 0 0 0 3px #a8692e}
+.board{position:relative;user-select:none;-webkit-tap-highlight-color:transparent}
+.board svg.bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cell{position:absolute;display:grid;place-items:center;border:0;padding:0;margin:0;background:transparent;border-radius:0;min-height:0;cursor:pointer}
+.cell:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.cell.last::before{content:"";position:absolute;inset:0;background:#ffd84a55}
+.cell.sel::before{content:"";position:absolute;inset:0;background:#4ad1ff66}
+.dot{position:absolute;width:30%;height:30%;border-radius:50%;background:#1a6b3c99;pointer-events:none}
+.cell.cap .dot{width:88%;height:88%;background:transparent;border:5px solid #c0392bcc}
+.pc{position:relative;line-height:1;pointer-events:none}
+.chess .pc{font-size:min(9.5vw,62px,7.6vh);font-family:"Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",serif}
+.chess .pc.w{color:#fff;text-shadow:1px 0 #222,-1px 0 #222,0 1px #222,0 -1px #222,0 3px 3px #0007}
+.chess .pc.b{color:#1c1c1c;text-shadow:0 0 1px #000,0 3px 3px #0006}
+.chess .cell.chk::before{content:"";position:absolute;inset:0;background:radial-gradient(#ff3b30,#ff3b3000 70%)}
+.xq .pc{width:86%;height:86%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#fff6df,#f0d79e);box-shadow:0 3px 0 #a87a3a,0 4px 6px #0007;font:700 min(5.6vw,34px,4.2vh) "Noto Serif SC","KaiTi","SimSun",serif}
+.xq .pc::after{content:"";position:absolute;inset:8%;border-radius:50%;border:2px solid currentColor;opacity:.55}
+.xq .pc.w{color:#c4161c}
+.xq .pc.b{color:#1d1d1d}
+.xq .cell.sel::before,.xq .cell.last::before{inset:6%;border-radius:50%}
+.xq .cell.chk .pc{box-shadow:0 0 0 4px #ff3b30,0 4px 6px #0007}
+.over{position:absolute;inset:0;display:none;place-items:center;background:#0b1030b8;border-radius:18px;text-align:center;padding:20px}
+.over.on{display:grid}
+.over p{font:800 34px/1.1 "Baloo 2",system-ui,sans-serif;margin:0 0 14px}
+.over button{background:var(--acc);border-color:var(--acc);color:#1a1010}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 20px}
+@media(max-width:600px){h1{font-size:32px}header{padding-top:10px}.wrap{padding:6px;border-radius:12px}.cell.cap .dot{border-width:3px}}
+@media(prefers-reduced-motion:no-preference){.pc{transition:transform .12s}.cell.sel .pc{transform:scale(1.08)}}
+</style>
+</head>
+<body>
+<header>
+  <h1><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 17a21 21 0 0 1 30 0M10 22a14 14 0 0 1 20 0M15 27a7 7 0 0 1 10 0" fill="none" stroke="#ff6b4a" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="32" r="3.5" fill="#f4f1ea"/></svg>Wifi Chess</h1>
+  <select id="lang" aria-label="Ngôn ngữ / Language">
+    <option value="vi">Tiếng Việt</option>
+    <option value="en">English</option>
+    <option value="zh">中文</option>
+  </select>
+</header>
+<div class="bar">
+  <div class="seg" role="group">
+    <button id="g-chess" data-i="chess">Cờ vua</button>
+    <button id="g-xq" data-i="xq">Cờ tướng</button>
+  </div>
+  <div class="seg" role="group">
+    <button id="m-pvp" data-i="pvp">2 người</button>
+    <button id="m-ai" data-i="ai">Đấu với máy</button>
+  </div>
+  <button id="undo" data-i="undo">Đi lại</button>
+  <button id="new" data-i="newg">Ván mới</button>
+</div>
+<div id="status" aria-live="polite"></div>
+<main>
+  <div class="wrap">
+    <div id="board" class="board"></div>
+    <div id="over" class="over"><div><p id="overmsg"></p><button id="new2" data-i="newg">Ván mới</button></div></div>
+  </div>
+</main>
+<footer data-i="foot">Chạm vào quân để chọn, chạm vào chấm xanh để đi.</footer>
+
+<script>
+{
+const T={
+  vi:{chess:'Cờ vua',xq:'Cờ tướng',pvp:'2 người',ai:'Đấu với máy',undo:'Đi lại',newg:'Ván mới',turn:'Lượt đi',w:'Trắng',b:'Đen',r:'Đỏ',k:'Đen',check:'Chiếu tướng!',win:'{x} thắng!',draw:'Hòa cờ!',think:'Máy đang nghĩ…',foot:'Chạm vào quân để chọn, chạm vào chấm xanh để đi.'},
+  en:{chess:'Chess',xq:'Xiangqi',pvp:'2 players',ai:'Vs computer',undo:'Undo',newg:'New game',turn:'Turn',w:'White',b:'Black',r:'Red',k:'Black',check:'Check!',win:'{x} wins!',draw:'Draw!',think:'Computer is thinking…',foot:'Tap a piece to select it, then tap a green dot to move.'},
+  zh:{chess:'国际象棋',xq:'中国象棋',pvp:'双人',ai:'人机对战',undo:'悔棋',newg:'新局',turn:'轮到',w:'白方',b:'黑方',r:'红方',k:'黑方',check:'将军！',win:'{x}获胜！',draw:'和棋！',think:'电脑思考中…',foot:'点击棋子选中，再点击绿点走棋。'}
+};
+const $=i=>document.getElementById(i);
+const opp=s=>s==='w'?'b':'w';
+const ORTH=[[1,0],[-1,0],[0,1],[0,-1]],DIAG=[[1,1],[1,-1],[-1,1],[-1,-1]],ALL8=ORTH.concat(DIAG);
+const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const grid=(R,C)=>[...Array(R)].map(()=>Array(C).fill(null));
+
+/* ---------- Chess ---------- */
+const CH={rows:8,cols:8,
+  init(){const b=grid(8,8),back='RNBQKBNR';for(let c=0;c<8;c++){b[0][c]='b'+back[c];b[1][c]='bP';b[6][c]='wP';b[7][c]='w'+back[c]}return{b,turn:'w',ep:null,cr:'KQkq'}},
+  on:(r,c)=>r>=0&&r<8&&c>=0&&c<8,
+  att(b,r,c,by){const on=CH.on,pr=by==='w'?r+1:r-1;
+    for(const dc of[-1,1])if(on(pr,c+dc)&&b[pr][c+dc]===by+'P')return true;
+    for(const[dr,dc]of KN)if(on(r+dr,c+dc)&&b[r+dr][c+dc]===by+'N')return true;
+    for(const[dr,dc]of ALL8)if(on(r+dr,c+dc)&&b[r+dr][c+dc]===by+'K')return true;
+    for(const[dr,dc]of ALL8){const dg=dr&&dc;let y=r+dr,x=c+dc;
+      while(on(y,x)){const q=b[y][x];if(q){if(q[0]===by&&(q[1]==='Q'||q[1]===(dg?'B':'R')))return true;break}y+=dr;x+=dc}}
+    return false},
+  moves(st,side){const b=st.b,ms=[],d=side==='w'?-1:1,on=CH.on;
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(!p||p[0]!==side)continue;const t=p[1];
+      const add=(tr,tc,x)=>ms.push(Object.assign({fr:r,fc:c,tr,tc},x));
+      if(t==='P'){const r1=r+d;
+        if(on(r1,c)&&!b[r1][c]){add(r1,c);if(r===(side==='w'?6:1)&&!b[r+2*d][c])add(r+2*d,c,{dbl:1})}
+        for(const dc of[-1,1]){const tc=c+dc;if(!on(r1,tc))continue;const q=b[r1][tc];
+          if(q&&q[0]!==side)add(r1,tc);else if(!q&&st.ep&&st.ep[0]===r1&&st.ep[1]===tc)add(r1,tc,{ep:1})}}
+      else if(t==='N'||t==='K'){for(const[dr,dc]of t==='N'?KN:ALL8){const y=r+dr,x=c+dc;if(on(y,x)&&(!b[y][x]||b[y][x][0]!==side))add(y,x)}}
+      else{for(const[dr,dc]of t==='R'?ORTH:t==='B'?DIAG:ALL8){let y=r+dr,x=c+dc;
+        while(on(y,x)){const q=b[y][x];if(q){if(q[0]!==side)add(y,x);break}add(y,x);y+=dr;x+=dc}}}
+    }
+    const row=side==='w'?7:0,o=opp(side),K=side==='w'?'K':'k',Q=side==='w'?'Q':'q';
+    if(b[row][4]===side+'K'&&!CH.att(b,row,4,o)){
+      if(st.cr.includes(K)&&!b[row][5]&&!b[row][6]&&b[row][7]===side+'R'&&!CH.att(b,row,5,o)&&!CH.att(b,row,6,o))ms.push({fr:row,fc:4,tr:row,tc:6,cs:1});
+      if(st.cr.includes(Q)&&!b[row][3]&&!b[row][2]&&!b[row][1]&&b[row][0]===side+'R'&&!CH.att(b,row,3,o)&&!CH.att(b,row,2,o))ms.push({fr:row,fc:4,tr:row,tc:2,cs:1});
+    }
+    return ms},
+  apply(st,m){const b=st.b.map(r=>r.slice()),p=b[m.fr][m.fc],side=p[0];let cr=st.cr,ep=null;
+    b[m.tr][m.tc]=p;b[m.fr][m.fc]=null;
+    if(m.ep)b[m.fr][m.tc]=null;
+    if(m.cs){if(m.tc===6){b[m.tr][5]=b[m.tr][7];b[m.tr][7]=null}else{b[m.tr][3]=b[m.tr][0];b[m.tr][0]=null}}
+    if(p[1]==='P'&&(m.tr===0||m.tr===7))b[m.tr][m.tc]=side+'Q';
+    if(m.dbl)ep=[(m.fr+m.tr)/2,m.fc];
+    if(p[1]==='K')cr=cr.replace(side==='w'?/[KQ]/g:/[kq]/g,'');
+    for(const[r,c,ch]of[[7,7,'K'],[7,0,'Q'],[0,7,'k'],[0,0,'q']])if((m.fr===r&&m.fc===c)||(m.tr===r&&m.tc===c))cr=cr.replace(ch,'');
+    return{b,turn:opp(side),ep,cr}},
+  king(b,side){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===side+'K')return[r,c];return null},
+  inCheck(st,side){const k=CH.king(st.b,side);return!k||CH.att(st.b,k[0],k[1],opp(side))},
+  val:{P:100,N:320,B:330,R:500,Q:900,K:20000},
+  pos(t,r,c,side){const cen=3.5-Math.max(Math.abs(r-3.5),Math.abs(c-3.5));
+    if(t==='P')return(side==='w'?6-r:r-1)*8+cen*2;if(t==='N'||t==='B')return cen*8;return cen*2},
+  stalemateLoses:false,
+  glyph:{K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}
+};
+
+/* ---------- Xiangqi ---------- */
+const XQ={rows:10,cols:9,
+  init(){const b=grid(10,9),back='RHEAKAEHR';
+    for(let c=0;c<9;c++){b[0][c]='b'+back[c];b[9][c]='w'+back[c]}
+    for(const c of[1,7]){b[2][c]='bC';b[7][c]='wC'}
+    for(const c of[0,2,4,6,8]){b[3][c]='bP';b[6][c]='wP'}
+    return{b,turn:'w'}},
+  on:(r,c)=>r>=0&&r<10&&c>=0&&c<9,
+  moves(st,side){const b=st.b,ms=[],red=side==='w',fwd=red?-1:1,on=XQ.on;
+    const pal=(r,c)=>c>=3&&c<=5&&(red?r>=7:r<=2),own=r=>red?r>=5:r<=4;
+    for(let r=0;r<10;r++)for(let c=0;c<9;c++){const p=b[r][c];if(!p||p[0]!==side)continue;const t=p[1];
+      const ok=(y,x)=>on(y,x)&&(!b[y][x]||b[y][x][0]!==side);
+      const add=(y,x)=>ms.push({fr:r,fc:c,tr:y,tc:x});
+      if(t==='K'){for(const[dr,dc]of ORTH){const y=r+dr,x=c+dc;if(pal(y,x)&&ok(y,x))add(y,x)}}
+      else if(t==='A'){for(const[dr,dc]of DIAG){const y=r+dr,x=c+dc;if(pal(y,x)&&ok(y,x))add(y,x)}}
+      else if(t==='E'){for(const[dr,dc]of DIAG){const y=r+2*dr,x=c+2*dc;if(on(y,x)&&own(y)&&!b[r+dr][c+dc]&&ok(y,x))add(y,x)}}
+      else if(t==='H'){for(const[dr,dc]of ORTH){const ly=r+dr,lx=c+dc;if(!on(ly,lx)||b[ly][lx])continue;
+        const T2=dr?[[r+2*dr,c+1],[r+2*dr,c-1]]:[[r+1,c+2*dc],[r-1,c+2*dc]];for(const[y,x]of T2)if(ok(y,x))add(y,x)}}
+      else if(t==='R'){for(const[dr,dc]of ORTH){let y=r+dr,x=c+dc;while(on(y,x)){const q=b[y][x];if(q){if(q[0]!==side)add(y,x);break}add(y,x);y+=dr;x+=dc}}}
+      else if(t==='C'){for(const[dr,dc]of ORTH){let y=r+dr,x=c+dc;
+        while(on(y,x)&&!b[y][x]){add(y,x);y+=dr;x+=dc}
+        y+=dr;x+=dc;while(on(y,x)){const q=b[y][x];if(q){if(q[0]!==side)add(y,x);break}y+=dr;x+=dc}}}
+      else if(t==='P'){if(ok(r+fwd,c))add(r+fwd,c);if(!own(r))for(const dc of[-1,1])if(ok(r,c+dc))add(r,c+dc)}
+    }
+    return ms},
+  apply(st,m){const b=st.b.map(r=>r.slice());b[m.tr][m.tc]=b[m.fr][m.fc];b[m.fr][m.fc]=null;return{b,turn:opp(st.turn)}},
+  king(b,side){for(let r=0;r<10;r++)for(let c=3;c<=5;c++)if(b[r][c]===side+'K')return[r,c];return null},
+  inCheck(st,side){const b=st.b,k=XQ.king(b,side),o=opp(side);if(!k)return true;const ok2=XQ.king(b,o);
+    if(ok2&&ok2[1]===k[1]){let clear=true;for(let r=Math.min(k[0],ok2[0])+1;r<Math.max(k[0],ok2[0]);r++)if(b[r][k[1]]){clear=false;break}if(clear)return true}
+    return XQ.moves({b,turn:o},o).some(m=>m.tr===k[0]&&m.tc===k[1])},
+  val:{P:100,A:200,E:200,H:400,C:450,R:900,K:20000},
+  pos(t,r,c,side){if(t==='P'){const crossed=side==='w'?r<=4:r>=5;return crossed?90+(4-Math.abs(c-4))*10:0}
+    if(t==='H'||t==='C'||t==='R')return(4-Math.abs(c-4))*4;return 0},
+  stalemateLoses:true,
+  glyph:{w:{K:'帥',A:'仕',E:'相',H:'傌',R:'俥',C:'炮',P:'兵'},b:{K:'將',A:'士',E:'象',H:'馬',R:'車',C:'砲',P:'卒'}}
+};
+
+const GAMES={chess:CH,xq:XQ};
+let cfg={game:'chess',mode:'pvp',lang:'vi'},hist=[],st=null,sel=null,thinking=false;
+try{const l=localStorage.getItem('wifichess-lang');if(l&&T[l])cfg.lang=l}catch(e){}
+const G=()=>GAMES[cfg.game];
+const legal=(s,g=G())=>g.moves(s,s.turn).filter(m=>!g.inCheck(g.apply(s,m),s.turn));
+
+/* ---------- AI: small alpha-beta search ---------- */
+function evalSt(s,g){let v=0;const b=s.b;
+  for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){const p=b[r][c];if(!p)continue;
+    const x=g.val[p[1]]+g.pos(p[1],r,c,p[0]);v+=p[0]===s.turn?x:-x}
+  return v}
+function search(s,g,depth,a,bt){
+  if(depth===0)return evalSt(s,g);
+  const ms=g.moves(s,s.turn);if(!ms.length)return -15000;
+  const sc=m=>{const q=s.b[m.tr][m.tc];return q?g.val[q[1]]*10-g.val[s.b[m.fr][m.fc][1]]:0};
+  ms.sort((x,y)=>sc(y)-sc(x));
+  for(const m of ms){const q=s.b[m.tr][m.tc];if(q&&q[1]==='K')return 19000+depth;
+    const v=-search(g.apply(s,m),g,depth-1,-bt,-a);if(v>a){a=v;if(a>=bt)break}}
+  return a}
+function aiMove(){const g=G(),ms=legal(st,g);if(!ms.length)return;
+  let best=null,bv=-1e9;
+  for(const m of ms){const n=g.apply(st,m);let v=g.inCheck(n,n.turn)&&!legal(n,g).length?50000:-search(n,g,2,-1e9,1e9);v+=Math.random()*12;if(v>bv){bv=v;best=m}}
+  move(best)}
+
+/* ---------- Game flow ---------- */
+function newGame(){st=G().init();hist=[];sel=null;thinking=false;render()}
+function move(m){hist.push({st,m});st=G().apply(st,m);sel=null;thinking=false;render();
+  if(cfg.mode==='ai'&&st.turn==='b'&&!result()){thinking=true;render();setTimeout(aiMove,60)}}
+function result(){const ms=legal(st);if(ms.length)return null;const chk=G().inCheck(st,st.turn);
+  if(chk||G().stalemateLoses)return{win:opp(st.turn)};return{draw:1}}
+function undo(){if(thinking||!hist.length)return;let n=cfg.mode==='ai'?(st.turn==='w'?2:1):1;
+  while(n--&&hist.length)st=hist.pop().st;sel=null;render()}
+const sideName=s=>{const t=T[cfg.lang];return cfg.game==='chess'?t[s]:(s==='w'?t.r:t.k)};
+
+function boardSvg(g){
+  if(cfg.game==='chess'){let r='';for(let y=0;y<8;y++)for(let x=0;x<8;x++)if((x+y)%2)r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#b07b4f"/>`;
+    return`<svg class="bg" viewBox="0 0 8 8" preserveAspectRatio="none"><rect width="8" height="8" fill="#f1dcb6"/>${r}</svg>`}
+  let l='';const L=(a,b,c,d)=>l+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
+  for(let y=0;y<10;y++)L(.5,y+.5,8.5,y+.5);
+  for(let x=0;x<9;x++){if(x===0||x===8)L(x+.5,.5,x+.5,9.5);else{L(x+.5,.5,x+.5,4.5);L(x+.5,5.5,x+.5,9.5)}}
+  L(3.5,.5,5.5,2.5);L(5.5,.5,3.5,2.5);L(3.5,7.5,5.5,9.5);L(5.5,7.5,3.5,9.5);
+  return`<svg class="bg" viewBox="0 0 9 10"><rect width="9" height="10" fill="#ecc985"/><g stroke="#5a3712" stroke-width=".04" stroke-linecap="square">${l}<rect x=".5" y=".5" width="8" height="9" fill="none" stroke-width=".07"/></g><g fill="#5a3712" font-size=".55" font-family="Noto Serif SC,KaiTi,serif" text-anchor="middle" dominant-baseline="central" opacity=".8"><text x="2.5" y="5">楚 河</text><text x="6.5" y="5">漢 界</text></g></svg>`}
+
+function render(){
+  const g=G(),t=T[cfg.lang],bd=$('board');
+  document.documentElement.lang=cfg.lang;
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t[e.dataset.i]);
+  $('lang').value=cfg.lang;
+  $('g-chess').setAttribute('aria-pressed',cfg.game==='chess');$('g-xq').setAttribute('aria-pressed',cfg.game==='xq');
+  $('m-pvp').setAttribute('aria-pressed',cfg.mode==='pvp');$('m-ai').setAttribute('aria-pressed',cfg.mode==='ai');
+  $('undo').disabled=!hist.length||thinking;
+  bd.className='board '+cfg.game;
+  const unit=cfg.game==='chess'?'min(11vw,72px,8.6vh)':'min(9.6vw,60px,7.2vh)';
+  bd.style.width=`calc(${unit}*${g.cols})`;bd.style.height=`calc(${unit}*${g.rows})`;
+  const res=result(),chk=!res&&g.inCheck(st,st.turn),kp=g.king(st.b,st.turn);
+  const last=hist.length?hist[hist.length-1].m:null;
+  const targets=sel?legal(st).filter(m=>m.fr===sel[0]&&m.fc===sel[1]):[];
+  let h=boardSvg(g);
+  for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){const p=st.b[r][c],cls=['cell'];
+    if(sel&&sel[0]===r&&sel[1]===c)cls.push('sel');
+    if(last&&((last.fr===r&&last.fc===c)||(last.tr===r&&last.tc===c)))cls.push('last');
+    if(chk&&kp&&kp[0]===r&&kp[1]===c)cls.push('chk');
+    const tg=targets.some(m=>m.tr===r&&m.tc===c);if(tg&&p)cls.push('cap');
+    const ch=p?(cfg.game==='chess'?g.glyph[p[1]]+'\uFE0E':g.glyph[p[0]][p[1]]):'';
+    h+=`<button class="${cls.join(' ')}" data-r="${r}" data-c="${c}" style="left:${c*100/g.cols}%;top:${r*100/g.rows}%;width:${100/g.cols}%;height:${100/g.rows}%" aria-label="${r},${c}">${tg?'<span class="dot"></span>':''}${p?`<span class="pc ${p[0]}">${ch}</span>`:''}</button>`}
+  bd.innerHTML=h;
+  let s;
+  if(res)s=res.draw?`<b>${t.draw}</b>`:`<b>${t.win.replace('{x}',sideName(res.win))}</b>`;
+  else if(thinking)s=t.think;
+  else s=`${t.turn}: <b>${sideName(st.turn)}</b>${chk?` · <span class="chk">${t.check}</span>`:''}`;
+  $('status').innerHTML=s;
+  $('over').classList.toggle('on',!!res);
+  $('overmsg').textContent=res?(res.draw?t.draw:t.win.replace('{x}',sideName(res.win))):'';
+}
+
+$('board').addEventListener('click',e=>{
+  const el=e.target.closest('.cell');if(!el||thinking||result())return;
+  if(cfg.mode==='ai'&&st.turn==='b')return;
+  const r=+el.dataset.r,c=+el.dataset.c,p=st.b[r][c];
+  if(sel){const m=legal(st).find(m=>m.fr===sel[0]&&m.fc===sel[1]&&m.tr===r&&m.tc===c);if(m)return move(m)}
+  sel=p&&p[0]===st.turn&&!(sel&&sel[0]===r&&sel[1]===c)?[r,c]:null;render()});
+const setGame=g=>{if(cfg.game!==g){cfg.game=g;newGame()}};
+const setMode=m=>{if(cfg.mode!==m){cfg.mode=m;newGame()}};
+$('g-chess').onclick=()=>setGame('chess');$('g-xq').onclick=()=>setGame('xq');
+$('m-pvp').onclick=()=>setMode('pvp');$('m-ai').onclick=()=>setMode('ai');
+$('new').onclick=newGame;$('new2').onclick=newGame;$('undo').onclick=undo;
+$('lang').onchange=e=>{cfg.lang=e.target.value;try{localStorage.setItem('wifichess-lang',cfg.lang)}catch(x){}render()};
+
+function start(d){
+  if(d&&d.cfg&&d.st&&GAMES[d.cfg.game]){cfg=Object.assign(cfg,d.cfg);st=d.st;hist=d.hist||[];render();
+    if(cfg.mode==='ai'&&st.turn==='b'&&!result()){thinking=true;render();setTimeout(aiMove,60)}}
+  else newGame()}
+window.claude?.hot?.snapshot?.(()=>({cfg,st,hist}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
