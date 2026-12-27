@@ -1,0 +1,12 @@
+{
+  "name": "Wifi Chess",
+  "short_name": "Wifi Chess",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#16204a",
+  "theme_color": "#16204a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

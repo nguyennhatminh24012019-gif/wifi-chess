@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wifi Chess</title>
-<meta name="claude:search" content="Wifi Chess is a simple board game page with two games: Western chess and Chinese chess (xiangqi). Play against a friend on the same device or against a simple computer opponent, with legal-move dots, check warnings and undo. The interface can be switched between Vietnamese, English and Chinese.">
+<meta name="claude:search" content="Wifi Chess is a simple board game page with two games: Western chess and Chinese chess (xiangqi). Play against a friend on the same device or against a simple computer opponent, with no move hints, a letter-by-letter CHECKMATE screen, undo and offline play. The interface can be switched between Vietnamese, English and Chinese.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#16204a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;600&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -51,6 +55,10 @@ main{display:flex;justify-content:center;padding:0 12px 28px}
 .over.on{display:grid}
 .over p{font:800 34px/1.1 "Baloo 2",system-ui,sans-serif;margin:0 0 14px}
 .over button{background:var(--acc);border-color:var(--acc);color:#1a1010}
+.spell{display:flex;justify-content:center;gap:.08em;font:800 min(11vw,72px)/1 "Baloo 2",system-ui,sans-serif;color:var(--acc);margin-bottom:12px;text-shadow:0 4px 0 #0008}
+.spell span,.over p,.over button{opacity:0;transform:translateY(12px) scale(.7);transition:opacity .25s,transform .25s}
+.spell span.in,.over p.in,.over button.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.spell span,.over p,.over button{transform:none}}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 20px}
 @media(max-width:600px){h1{font-size:32px}header{padding-top:10px}.wrap{padding:6px;border-radius:12px}.cell.cap .dot{border-width:3px}}
 @media(prefers-reduced-motion:no-preference){.pc{transition:transform .12s}.cell.sel .pc{transform:scale(1.08)}}
@@ -81,17 +89,17 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 20px}
 <main>
   <div class="wrap">
     <div id="board" class="board"></div>
-    <div id="over" class="over"><div><p id="overmsg"></p><button id="new2" data-i="newg">Ván mới</button></div></div>
+    <div id="over" class="over"><div><div id="spell" class="spell" aria-label="Checkmate"></div><p id="overmsg"></p><button id="new2" data-i="newg">Ván mới</button></div></div>
   </div>
 </main>
-<footer data-i="foot">Chạm vào quân để chọn, chạm vào chấm xanh để đi.</footer>
+<footer data-i="foot">Chạm vào quân để chọn, rồi chạm vào ô muốn đi.</footer>
 
 <script>
 {
 const T={
-  vi:{chess:'Cờ vua',xq:'Cờ tướng',pvp:'2 người',ai:'Đấu với máy',undo:'Đi lại',newg:'Ván mới',turn:'Lượt đi',w:'Trắng',b:'Đen',r:'Đỏ',k:'Đen',check:'Chiếu tướng!',win:'{x} thắng!',draw:'Hòa cờ!',think:'Máy đang nghĩ…',foot:'Chạm vào quân để chọn, chạm vào chấm xanh để đi.'},
-  en:{chess:'Chess',xq:'Xiangqi',pvp:'2 players',ai:'Vs computer',undo:'Undo',newg:'New game',turn:'Turn',w:'White',b:'Black',r:'Red',k:'Black',check:'Check!',win:'{x} wins!',draw:'Draw!',think:'Computer is thinking…',foot:'Tap a piece to select it, then tap a green dot to move.'},
-  zh:{chess:'国际象棋',xq:'中国象棋',pvp:'双人',ai:'人机对战',undo:'悔棋',newg:'新局',turn:'轮到',w:'白方',b:'黑方',r:'红方',k:'黑方',check:'将军！',win:'{x}获胜！',draw:'和棋！',think:'电脑思考中…',foot:'点击棋子选中，再点击绿点走棋。'}
+  vi:{chess:'Cờ vua',xq:'Cờ tướng',pvp:'2 người',ai:'Đấu với máy',undo:'Đi lại',newg:'Ván mới',turn:'Lượt đi',w:'Trắng',b:'Đen',r:'Đỏ',k:'Đen',check:'Chiếu tướng!',win:'{x} thắng!',draw:'Hòa cờ!',think:'Máy đang nghĩ…',foot:'Chạm vào quân để chọn, rồi chạm vào ô muốn đi.'},
+  en:{chess:'Chess',xq:'Xiangqi',pvp:'2 players',ai:'Vs computer',undo:'Undo',newg:'New game',turn:'Turn',w:'White',b:'Black',r:'Red',k:'Black',check:'Check!',win:'{x} wins!',draw:'Draw!',think:'Computer is thinking…',foot:'Tap a piece to select it, then tap where it should go.'},
+  zh:{chess:'国际象棋',xq:'中国象棋',pvp:'双人',ai:'人机对战',undo:'悔棋',newg:'新局',turn:'轮到',w:'白方',b:'黑方',r:'红方',k:'黑方',check:'将军！',win:'{x}获胜！',draw:'和棋！',think:'电脑思考中…',foot:'点击棋子选中，再点击目标位置走棋。'}
 };
 const $=i=>document.getElementById(i);
 const opp=s=>s==='w'?'b':'w';
@@ -236,25 +244,37 @@ function render(){
   bd.className='board '+cfg.game;
   const unit=cfg.game==='chess'?'min(11vw,72px,8.6vh)':'min(9.6vw,60px,7.2vh)';
   bd.style.width=`calc(${unit}*${g.cols})`;bd.style.height=`calc(${unit}*${g.rows})`;
-  const res=result(),chk=!res&&g.inCheck(st,st.turn),kp=g.king(st.b,st.turn);
+  const res=result();
   const last=hist.length?hist[hist.length-1].m:null;
-  const targets=sel?legal(st).filter(m=>m.fr===sel[0]&&m.fc===sel[1]):[];
   let h=boardSvg(g);
   for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){const p=st.b[r][c],cls=['cell'];
     if(sel&&sel[0]===r&&sel[1]===c)cls.push('sel');
     if(last&&((last.fr===r&&last.fc===c)||(last.tr===r&&last.tc===c)))cls.push('last');
-    if(chk&&kp&&kp[0]===r&&kp[1]===c)cls.push('chk');
-    const tg=targets.some(m=>m.tr===r&&m.tc===c);if(tg&&p)cls.push('cap');
     const ch=p?(cfg.game==='chess'?g.glyph[p[1]]+'\uFE0E':g.glyph[p[0]][p[1]]):'';
-    h+=`<button class="${cls.join(' ')}" data-r="${r}" data-c="${c}" style="left:${c*100/g.cols}%;top:${r*100/g.rows}%;width:${100/g.cols}%;height:${100/g.rows}%" aria-label="${r},${c}">${tg?'<span class="dot"></span>':''}${p?`<span class="pc ${p[0]}">${ch}</span>`:''}</button>`}
+    h+=`<button class="${cls.join(' ')}" data-r="${r}" data-c="${c}" style="left:${c*100/g.cols}%;top:${r*100/g.rows}%;width:${100/g.cols}%;height:${100/g.rows}%" aria-label="${r},${c}">${p?`<span class="pc ${p[0]}">${ch}</span>`:''}</button>`}
   bd.innerHTML=h;
   let s;
   if(res)s=res.draw?`<b>${t.draw}</b>`:`<b>${t.win.replace('{x}',sideName(res.win))}</b>`;
   else if(thinking)s=t.think;
-  else s=`${t.turn}: <b>${sideName(st.turn)}</b>${chk?` · <span class="chk">${t.check}</span>`:''}`;
+  else s=`${t.turn}: <b>${sideName(st.turn)}</b>`;
   $('status').innerHTML=s;
-  $('over').classList.toggle('on',!!res);
-  $('overmsg').textContent=res?(res.draw?t.draw:t.win.replace('{x}',sideName(res.win))):'';
+  showEnd(res);
+}
+
+/* ---------- End screen: CHECKMATE spelled one letter every 0.5s ---------- */
+let endKey=null,timers=[];
+function showEnd(res){
+  const key=res?hist.length+':'+JSON.stringify(res):null,t=T[cfg.lang];
+  if(key===endKey){if(res)$('overmsg').textContent=res.draw?t.draw:t.win.replace('{x}',sideName(res.win));return}
+  endKey=key;timers.forEach(clearTimeout);timers=[];
+  const ov=$('over'),sp=$('spell'),msg=$('overmsg'),btn=$('new2');
+  ov.classList.toggle('on',!!res);sp.innerHTML='';msg.textContent='';msg.classList.remove('in');btn.classList.remove('in');
+  if(!res)return;
+  const text=res.draw?t.draw:t.win.replace('{x}',sideName(res.win));
+  const word=res.draw?'':'CHECKMATE';
+  sp.innerHTML=[...word].map(ch=>`<span>${ch}</span>`).join('');
+  [...sp.children].forEach((el,i)=>timers.push(setTimeout(()=>el.classList.add('in'),500*(i+1))));
+  timers.push(setTimeout(()=>{msg.textContent=text;msg.classList.add('in');btn.classList.add('in')},500*(word.length+1)));
 }
 
 $('board').addEventListener('click',e=>{
@@ -275,6 +295,13 @@ function start(d){
     if(cfg.mode==='ai'&&st.turn==='b'&&!result()){thinking=true;render();setTimeout(aiMove,60)}}
   else newGame()}
 window.claude?.hot?.snapshot?.(()=>({cfg,st,hist}));
+// Save the game so it survives closing the app (offline too)
+const save=()=>{try{localStorage.setItem('wifichess-game',JSON.stringify({cfg,st,hist}))}catch(e){}};
+addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
+let saved=null;try{saved=JSON.parse(localStorage.getItem('wifichess-game'))}catch(e){}
+if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:')
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!window.claude?.hot&&saved){start(saved)}else
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
