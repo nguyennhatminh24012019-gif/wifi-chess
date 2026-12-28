@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wifi Chess</title>
-<meta name="claude:search" content="Wifi Chess is a simple board game with Western chess and Chinese chess (xiangqi). A lobby with a big logo lets you pick the game, play against a friend or the computer, and type player names; the board has a-h and 1-8 coordinates and a move list you can click to replay the game. Move hints, Elo rating per player (start 400, +15 win, -15 loss), captured pieces under each name, a letter-by-letter CHECKMATE screen, undo, offline play, Vietnamese, English and Chinese.">
+<meta name="claude:search" content="Wifi Chess is a simple board game with Western chess and Chinese chess (xiangqi). A lobby with a big logo lets you pick the game, play against a friend or the computer, and type player names; the board has a-h and 1-8 coordinates and a move list you can click to replay the game. Move hints, Elo rating per player (start 400, +100 win, -15 loss), captured pieces under each name, a letter-by-letter CHECKMATE screen, undo, offline play, Vietnamese, English and Chinese.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -319,16 +319,16 @@ function result(s=st){const g=G();if(legal(s,g).length)return null;
   if(g.inCheck(s,s.turn)||g.stalemateLoses)return{win:opp(s.turn)};return{draw:1}}
 function undo(){if(thinking||!hist.length)return;let n=cfg.mode==='ai'?(st.turn==='w'?2:1):1;
   while(n--&&hist.length)st=hist.pop().st;sel=null;view=null;render();save()}
-/* ---------- Elo: starts at 400, win +15, loss -15, saved per player name ---------- */
+/* ---------- Elo: starts at 400, win +100, loss -15, saved per player name ---------- */
 let rated=false;
 const eloKey=s=>{const n=s==='w'?cfg.n1:cfg.n2;return n?n.toLowerCase():'#'+s};
 const elos=()=>{try{return JSON.parse(localStorage.getItem('wifichess-elo')||'{}')||{}}catch(e){return{}}};
 const isCpu=s=>cfg.mode==='ai'&&s==='b';
 const eloOf=s=>isCpu(s)?null:(elos()[eloKey(s)]??400);
 function rate(res){if(rated||res.draw)return;rated=true;const E=elos();
-  for(const s of['w','b'])if(!isCpu(s)){const k=eloKey(s);E[k]=Math.max(0,(E[k]??400)+(res.win===s?15:-15))}
+  for(const s of['w','b'])if(!isCpu(s)){const k=eloKey(s);E[k]=Math.max(0,(E[k]??400)+(res.win===s?100:-15))}
   try{localStorage.setItem('wifichess-elo',JSON.stringify(E))}catch(e){}}
-function eloLine(res){if(!res||res.draw)return'';return['w','b'].filter(s=>!isCpu(s)).map(s=>`${playerName(s)||colorName(s)}: ${eloOf(s)} (${res.win===s?'+15':'−15'})`).join('  ·  ')}
+function eloLine(res){if(!res||res.draw)return'';return['w','b'].filter(s=>!isCpu(s)).map(s=>`${playerName(s)||colorName(s)}: ${eloOf(s)} (${res.win===s?'+100':'−15'})`).join('  ·  ')}
 function captures(upto){const out={w:[],b:[]};for(let i=0;i<upto;i++){const{st:s,m}=hist[i];const q=s.b[m.tr][m.tc]||(m.ep?s.b[m.fr][m.tc]:null);if(q)out[s.b[m.fr][m.fc][0]].push(q)}
   for(const k in out)out[k].sort((a,b)=>G().val[b[1]]-G().val[a[1]]);return out}
 function playerCards(){const t=T[cfg.lang],caps=captures(view===null?hist.length:view+1),res=result();
