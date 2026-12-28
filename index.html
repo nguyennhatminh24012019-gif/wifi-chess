@@ -335,7 +335,7 @@ function playerCards(){const t=T[cfg.lang],caps=captures(view===null?hist.length
   for(const s of['w','b']){const el=$('p'+s),e=eloOf(s);
     const pcs=caps[s].map(q=>cfg.game==='chess'?`<span class="cp ${q[0]}">${CH.glyph[q[1]]}&#xFE0E;</span>`:`<span class="cx ${q[0]}">${XQ.glyph[q[0]][q[1]]}</span>`).join('');
     el.classList.toggle('on',!res&&st.turn===s);
-    el.innerHTML=`<div class="who"><b>${esc(playerName(s)||colorName(s))}</b><span>${esc(colorName(s))}</span>${e===null?'':`<span class="elo">Elo ${e}</span>`}</div><div class="caps">${pcs||`<span class="none">${esc(t.none)}</span>`}</div>`}}
+    el.innerHTML=`<div class="who"><b>${esc(playerName(s)||colorName(s))}</b><span>${esc(colorName(s))}</span>${e===null?'':`<span class="elo">(${e})</span>`}</div><div class="caps">${pcs||`<span class="none">${esc(t.none)}</span>`}</div>`}}
 const colorName=s=>{const t=T[cfg.lang];return cfg.game==='chess'?t[s]:(s==='w'?t.r:t.k)};
 const playerName=s=>s==='w'?(cfg.n1||''):(cfg.mode==='ai'?T[cfg.lang].cpu:(cfg.n2||''));
 const sideName=s=>{const n=playerName(s);return n?`${n} (${colorName(s)})`:colorName(s)};
@@ -353,7 +353,7 @@ function texts(){const t=T[cfg.lang];
   document.documentElement.lang=cfg.lang;
   document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t[e.dataset.i]);
   $('lang').value=cfg.lang;
-  const el=s=>eloOf(s)===null?'':` · Elo ${eloOf(s)}`;$('l1').textContent=`${t.p1} (${colorName('w')})${el('w')}`;$('l2').textContent=`${t.p2} (${colorName('b')})${el('b')}`;
+  const el=s=>eloOf(s)===null?'':` (${eloOf(s)})`;$('l1').textContent=`${t.p1} (${colorName('w')})${el('w')}`;$('l2').textContent=`${t.p2} (${colorName('b')})${el('b')}`;
   if(document.activeElement!==$('n1'))$('n1').value=cfg.n1;
   $('n1').placeholder=$('n2').placeholder=t.name;
   $('n2').disabled=cfg.mode==='ai';if(document.activeElement!==$('n2'))$('n2').value=cfg.mode==='ai'?t.cpu:cfg.n2;
