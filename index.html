@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wifi Chess</title>
-<meta name="claude:search" content="Wifi Chess is a simple board game with Western chess and Chinese chess (xiangqi). A lobby with a big logo lets you pick the game, play against a friend or the computer, and type player names; the board has a-h and 1-8 coordinates and a move list you can click to replay the game. No move hints, a letter-by-letter CHECKMATE screen, undo, offline play, Vietnamese, English and Chinese.">
+<meta name="claude:search" content="Wifi Chess is a simple board game with Western chess and Chinese chess (xiangqi). A lobby with a big logo lets you pick the game, play against a friend or the computer, and type player names; the board has a-h and 1-8 coordinates and a move list you can click to replay the game. Move hints, Elo rating per player (start 400, +15 win, -15 loss), captured pieces under each name, a letter-by-letter CHECKMATE screen, undo, offline play, Vietnamese, English and Chinese.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -72,6 +72,22 @@ main{display:flex;justify-content:center;align-items:flex-start;gap:20px;padding
 .xq .pc.b{color:#1d1d1d}
 .xq .cell.sel::before,.xq .cell.last::before{inset:6%;border-radius:50%}
 .reviewing .board{filter:saturate(.75)}
+.dot{position:absolute;width:30%;height:30%;border-radius:50%;background:#1a6b3c99;pointer-events:none}
+.cell.cap .dot{width:88%;height:88%;background:transparent;border:5px solid #c0392bcc}
+.col{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.pl{background:#0f1738;border-radius:14px;padding:8px 12px;border:2px solid transparent;min-height:64px}
+.pl.on{border-color:var(--acc)}
+.pl .who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pl .who b{font-size:17px}
+.pl .elo{color:#ffd84a;font-weight:600;font-size:14px}
+.pl .caps{display:flex;flex-wrap:wrap;gap:2px;min-height:34px;align-items:center;margin-top:4px;background:#f1dcb6;border-radius:9px;padding:3px 8px}
+.pl .caps .none{color:#6b4a2a;font-size:13px}
+.pl .cp{font-size:26px;line-height:1;font-family:"Noto Sans Symbols 2","Segoe UI Symbol",serif}
+.pl .cp.w{color:#fff;text-shadow:1px 0 #222,-1px 0 #222,0 1px #222,0 -1px #222}
+.pl .cp.b{color:#1c1c1c;text-shadow:0 0 1px #fff8}
+.pl .cx{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#f3dfae;font:700 17px/1 "Noto Serif SC","KaiTi",serif;box-shadow:0 2px 0 #a87a3a}
+.pl .cx.w{color:#c4161c}.pl .cx.b{color:#1d1d1d}
+.over .elo-line{font:600 17px/1.4 "Be Vietnam Pro",system-ui,sans-serif;color:#ffd84a;margin:0 0 14px}
 .over{position:absolute;inset:0;display:none;place-items:center;background:#0b1030b8;border-radius:18px;text-align:center;padding:20px}
 .over.on{display:grid}
 .over p{font:800 34px/1.1 "Baloo 2",system-ui,sans-serif;margin:0 0 14px}
@@ -140,9 +156,13 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 20px}
   </header>
   <div id="status" aria-live="polite"></div>
   <main>
+    <div class="col">
+    <div class="pl" id="pb"></div>
     <div class="wrap" id="wrap">
       <div id="board" class="board"></div>
-      <div id="over" class="over"><div><div id="spell" class="spell" aria-label="Checkmate"></div><p id="overmsg"></p><button id="new2" data-i="newg">Ván mới</button></div></div>
+      <div id="over" class="over"><div><div id="spell" class="spell" aria-label="Checkmate"></div><p id="overmsg"></p><p id="elomsg" class="elo-line"></p><button id="new2" data-i="newg">Ván mới</button></div></div>
+    </div>
+    <div class="pl" id="pw"></div>
     </div>
     <aside>
       <h3 data-i="moves">Các nước đi</h3>
@@ -156,15 +176,15 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 20px}
       <ol id="moves"></ol>
     </aside>
   </main>
-  <footer data-i="foot">Chạm vào quân để chọn, rồi chạm vào ô muốn đi.</footer>
+  <footer data-i="foot">Chạm vào quân để chọn, rồi chạm vào chấm xanh để đi.</footer>
 </section>
 
 <script>
 {
 const T={
-  vi:{chess:'Cờ vua',xq:'Cờ tướng',pvp:'2 người',ai:'Đấu với máy',undo:'Đi lại',newg:'Ván mới',turn:'Lượt đi',w:'Trắng',b:'Đen',r:'Đỏ',k:'Đen',win:'{x} thắng!',draw:'Hòa cờ!',think:'Máy đang nghĩ…',foot:'Chạm vào quân để chọn, rồi chạm vào ô muốn đi.',start:'Bắt đầu',resume:'Chơi tiếp ván cũ',lobby:'Sảnh',moves:'Các nước đi',p1:'Người chơi 1',p2:'Người chơi 2',name:'Tên',cpu:'Máy',nomoves:'Chưa có nước nào.',viewing:'Đang xem lại nước {n}. Bấm ⏭ để về ván đang chơi.',start0:'Đang xem thế cờ ban đầu.'},
-  en:{chess:'Chess',xq:'Xiangqi',pvp:'2 players',ai:'Vs computer',undo:'Undo',newg:'New game',turn:'Turn',w:'White',b:'Black',r:'Red',k:'Black',win:'{x} wins!',draw:'Draw!',think:'Computer is thinking…',foot:'Tap a piece to select it, then tap where it should go.',start:'Start',resume:'Continue last game',lobby:'Lobby',moves:'Moves',p1:'Player 1',p2:'Player 2',name:'Name',cpu:'Computer',nomoves:'No moves yet.',viewing:'Reviewing move {n}. Press ⏭ to return to the game.',start0:'Viewing the starting position.'},
-  zh:{chess:'国际象棋',xq:'中国象棋',pvp:'双人',ai:'人机对战',undo:'悔棋',newg:'新局',turn:'轮到',w:'白方',b:'黑方',r:'红方',k:'黑方',win:'{x}获胜！',draw:'和棋！',think:'电脑思考中…',foot:'点击棋子选中，再点击目标位置走棋。',start:'开始',resume:'继续上一局',lobby:'大厅',moves:'棋谱',p1:'玩家 1',p2:'玩家 2',name:'名字',cpu:'电脑',nomoves:'还没有走棋。',viewing:'正在回看第 {n} 步，按 ⏭ 返回对局。',start0:'正在查看开局局面。'}
+  vi:{chess:'Cờ vua',xq:'Cờ tướng',pvp:'2 người',ai:'Đấu với máy',undo:'Đi lại',newg:'Ván mới',turn:'Lượt đi',w:'Trắng',b:'Đen',r:'Đỏ',k:'Đen',win:'{x} thắng!',draw:'Hòa cờ!',think:'Máy đang nghĩ…',foot:'Chạm vào quân để chọn, rồi chạm vào chấm xanh để đi.',start:'Bắt đầu',resume:'Chơi tiếp ván cũ',lobby:'Sảnh',moves:'Các nước đi',p1:'Người chơi 1',p2:'Người chơi 2',name:'Tên',cpu:'Máy',none:'Chưa ăn quân nào',nomoves:'Chưa có nước nào.',viewing:'Đang xem lại nước {n}. Bấm ⏭ để về ván đang chơi.',start0:'Đang xem thế cờ ban đầu.'},
+  en:{chess:'Chess',xq:'Xiangqi',pvp:'2 players',ai:'Vs computer',undo:'Undo',newg:'New game',turn:'Turn',w:'White',b:'Black',r:'Red',k:'Black',win:'{x} wins!',draw:'Draw!',think:'Computer is thinking…',foot:'Tap a piece to select it, then tap a green dot to move.',start:'Start',resume:'Continue last game',lobby:'Lobby',moves:'Moves',p1:'Player 1',p2:'Player 2',name:'Name',cpu:'Computer',none:'No captures yet',nomoves:'No moves yet.',viewing:'Reviewing move {n}. Press ⏭ to return to the game.',start0:'Viewing the starting position.'},
+  zh:{chess:'国际象棋',xq:'中国象棋',pvp:'双人',ai:'人机对战',undo:'悔棋',newg:'新局',turn:'轮到',w:'白方',b:'黑方',r:'红方',k:'黑方',win:'{x}获胜！',draw:'和棋！',think:'电脑思考中…',foot:'点击棋子选中，再点击绿点走棋。',start:'开始',resume:'继续上一局',lobby:'大厅',moves:'棋谱',p1:'玩家 1',p2:'玩家 2',name:'名字',cpu:'电脑',none:'还没有吃子',nomoves:'还没有走棋。',viewing:'正在回看第 {n} 步，按 ⏭ 返回对局。',start0:'正在查看开局局面。'}
 };
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -292,13 +312,30 @@ function notation(s,m){
   return XQ.glyph[p[0]][p[1]]+sq(m.fr,m.fc)+(cap?'x':'-')+sq(m.tr,m.tc)}
 
 /* ---------- Game flow ---------- */
-function newGame(){st=G().init();hist=[];sel=null;thinking=false;view=null;endKey=null;showScreen('play');save()}
-function move(m){hist.push({st,m});st=G().apply(st,m);sel=null;thinking=false;view=null;render();save();
+function newGame(){st=G().init();hist=[];rated=false;sel=null;thinking=false;view=null;endKey=null;showScreen('play');save()}
+function move(m){hist.push({st,m});st=G().apply(st,m);sel=null;thinking=false;view=null;const rr=result();if(rr)rate(rr);render();save();
   if(cfg.mode==='ai'&&st.turn==='b'&&!result()){thinking=true;render();setTimeout(aiMove,60)}}
 function result(s=st){const g=G();if(legal(s,g).length)return null;
   if(g.inCheck(s,s.turn)||g.stalemateLoses)return{win:opp(s.turn)};return{draw:1}}
 function undo(){if(thinking||!hist.length)return;let n=cfg.mode==='ai'?(st.turn==='w'?2:1):1;
   while(n--&&hist.length)st=hist.pop().st;sel=null;view=null;render();save()}
+/* ---------- Elo: starts at 400, win +15, loss -15, saved per player name ---------- */
+let rated=false;
+const eloKey=s=>{const n=s==='w'?cfg.n1:cfg.n2;return n?n.toLowerCase():'#'+s};
+const elos=()=>{try{return JSON.parse(localStorage.getItem('wifichess-elo')||'{}')||{}}catch(e){return{}}};
+const isCpu=s=>cfg.mode==='ai'&&s==='b';
+const eloOf=s=>isCpu(s)?null:(elos()[eloKey(s)]??400);
+function rate(res){if(rated||res.draw)return;rated=true;const E=elos();
+  for(const s of['w','b'])if(!isCpu(s)){const k=eloKey(s);E[k]=Math.max(0,(E[k]??400)+(res.win===s?15:-15))}
+  try{localStorage.setItem('wifichess-elo',JSON.stringify(E))}catch(e){}}
+function eloLine(res){if(!res||res.draw)return'';return['w','b'].filter(s=>!isCpu(s)).map(s=>`${playerName(s)||colorName(s)}: ${eloOf(s)} (${res.win===s?'+15':'−15'})`).join('  ·  ')}
+function captures(upto){const out={w:[],b:[]};for(let i=0;i<upto;i++){const{st:s,m}=hist[i];const q=s.b[m.tr][m.tc]||(m.ep?s.b[m.fr][m.tc]:null);if(q)out[s.b[m.fr][m.fc][0]].push(q)}
+  for(const k in out)out[k].sort((a,b)=>G().val[b[1]]-G().val[a[1]]);return out}
+function playerCards(){const t=T[cfg.lang],caps=captures(view===null?hist.length:view+1),res=result();
+  for(const s of['w','b']){const el=$('p'+s),e=eloOf(s);
+    const pcs=caps[s].map(q=>cfg.game==='chess'?`<span class="cp ${q[0]}">${CH.glyph[q[1]]}&#xFE0E;</span>`:`<span class="cx ${q[0]}">${XQ.glyph[q[0]][q[1]]}</span>`).join('');
+    el.classList.toggle('on',!res&&st.turn===s);
+    el.innerHTML=`<div class="who"><b>${esc(playerName(s)||colorName(s))}</b><span>${esc(colorName(s))}</span>${e===null?'':`<span class="elo">Elo ${e}</span>`}</div><div class="caps">${pcs||`<span class="none">${esc(t.none)}</span>`}</div>`}}
 const colorName=s=>{const t=T[cfg.lang];return cfg.game==='chess'?t[s]:(s==='w'?t.r:t.k)};
 const playerName=s=>s==='w'?(cfg.n1||''):(cfg.mode==='ai'?T[cfg.lang].cpu:(cfg.n2||''));
 const sideName=s=>{const n=playerName(s);return n?`${n} (${colorName(s)})`:colorName(s)};
@@ -316,10 +353,10 @@ function texts(){const t=T[cfg.lang];
   document.documentElement.lang=cfg.lang;
   document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t[e.dataset.i]);
   $('lang').value=cfg.lang;
-  $('l1').textContent=`${t.p1} (${colorName('w')})`;$('l2').textContent=`${t.p2} (${colorName('b')})`;
+  const el=s=>eloOf(s)===null?'':` · Elo ${eloOf(s)}`;$('l1').textContent=`${t.p1} (${colorName('w')})${el('w')}`;$('l2').textContent=`${t.p2} (${colorName('b')})${el('b')}`;
   if(document.activeElement!==$('n1'))$('n1').value=cfg.n1;
   $('n1').placeholder=$('n2').placeholder=t.name;
-  $('n2').disabled=cfg.mode==='ai';$('n2').value=cfg.mode==='ai'?t.cpu:cfg.n2;
+  $('n2').disabled=cfg.mode==='ai';if(document.activeElement!==$('n2'))$('n2').value=cfg.mode==='ai'?t.cpu:cfg.n2;
   for(const[id,on]of[['g-chess',cfg.game==='chess'],['g-xq',cfg.game==='xq'],['m-pvp',cfg.mode==='pvp'],['m-ai',cfg.mode==='ai']])$(id).setAttribute('aria-pressed',on)}
 
 function showScreen(s){screen=s;$('lobby').hidden=s!=='lobby';$('play').hidden=s!=='play';
@@ -338,12 +375,14 @@ function render(){
   const unit=cfg.game==='chess'?'min(10vw,66px,8.2vh)':'min(8.8vw,56px,7vh)';
   bd.style.width=`calc(${unit}*${g.cols})`;bd.style.height=`calc(${unit}*${g.rows})`;
   const res=result();
+  const targets=view===null&&sel?legal(st).filter(m=>m.fr===sel[0]&&m.fc===sel[1]):[];
   let h=boardSvg(g);
   for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){const p=shown.b[r][c],cls=['cell'];
     if(view===null&&sel&&sel[0]===r&&sel[1]===c)cls.push('sel');
+    const tg=targets.some(m=>m.tr===r&&m.tc===c);if(tg&&p)cls.push('cap');
     if(lastM&&((lastM.fr===r&&lastM.fc===c)||(lastM.tr===r&&lastM.tc===c)))cls.push('last');
     const ch=p?(cfg.game==='chess'?g.glyph[p[1]]+'\uFE0E':g.glyph[p[0]][p[1]]):'';
-    h+=`<button class="${cls.join(' ')}" data-r="${r}" data-c="${c}" style="left:${c*100/g.cols}%;top:${r*100/g.rows}%;width:${100/g.cols}%;height:${100/g.rows}%" aria-label="${sq(r,c)}">${p?`<span class="pc ${p[0]}">${ch}</span>`:''}</button>`}
+    h+=`<button class="${cls.join(' ')}" data-r="${r}" data-c="${c}" style="left:${c*100/g.cols}%;top:${r*100/g.rows}%;width:${100/g.cols}%;height:${100/g.rows}%" aria-label="${sq(r,c)}">${tg?'<span class="dot"></span>':''}${p?`<span class="pc ${p[0]}">${ch}</span>`:''}</button>`}
   for(let c=0;c<g.cols;c++)h+=`<span class="coord f" style="left:${c*100/g.cols}%;width:${100/g.cols}%">${FILES[c]}</span>`;
   for(let r=0;r<g.rows;r++)h+=`<span class="coord r" style="top:${r*100/g.rows}%;height:${100/g.rows}%">${g.rows-r}</span>`;
   bd.innerHTML=h;
@@ -360,6 +399,7 @@ function render(){
   $('review').textContent=view===null?'':view<0?t.start0:t.viewing.replace('{n}',view+1);
   $('first').disabled=$('prev').disabled=!hist.length||view===-1;
   $('next').disabled=$('live').disabled=view===null;
+  playerCards();
   showEnd(res);
 }
 
@@ -371,13 +411,13 @@ function showEnd(res){
   const key=res?hist.length+':'+JSON.stringify(res):null;
   if(key===endKey){if(res&&msg.textContent)msg.textContent=res.draw?t.draw:t.win.replace('{x}',sideName(res.win));return}
   endKey=key;timers.forEach(clearTimeout);timers=[];
-  sp.innerHTML='';msg.textContent='';msg.classList.remove('in');btn.classList.remove('in');
+  sp.innerHTML='';msg.textContent='';$('elomsg').textContent='';$('elomsg').classList.remove('in');msg.classList.remove('in');btn.classList.remove('in');
   if(!res)return;
   const text=res.draw?t.draw:t.win.replace('{x}',sideName(res.win));
   const word=res.draw?'':'CHECKMATE';
   sp.innerHTML=[...word].map(ch=>`<span>${ch}</span>`).join('');
   [...sp.children].forEach((el,i)=>timers.push(setTimeout(()=>el.classList.add('in'),500*(i+1))));
-  timers.push(setTimeout(()=>{msg.textContent=text;msg.classList.add('in');btn.classList.add('in')},500*(word.length+1)));
+  timers.push(setTimeout(()=>{msg.textContent=text;msg.classList.add('in');$('elomsg').textContent=eloLine(res);$('elomsg').classList.add('in');btn.classList.add('in')},500*(word.length+1)));
 }
 
 /* ---------- Events ---------- */
@@ -394,8 +434,8 @@ addEventListener('keydown',e=>{if(screen!=='play'||e.target.tagName==='INPUT')re
 $('g-chess').onclick=()=>{cfg.game='chess';texts()};$('g-xq').onclick=()=>{cfg.game='xq';texts()};
 $('m-pvp').onclick=()=>{cfg.mode='pvp';texts()};$('m-ai').onclick=()=>{cfg.mode='ai';texts()};
 const saveNames=()=>{try{localStorage.setItem('wifichess-names',JSON.stringify({n1:cfg.n1,n2:cfg.n2}))}catch(e){}};
-$('n1').oninput=e=>{cfg.n1=e.target.value.trim();saveNames()};
-$('n2').oninput=e=>{if(cfg.mode!=='ai'){cfg.n2=e.target.value.trim();saveNames()}};
+$('n1').oninput=e=>{cfg.n1=e.target.value.trim();saveNames();texts()};
+$('n2').oninput=e=>{if(cfg.mode!=='ai'){cfg.n2=e.target.value.trim();saveNames();texts()}};
 $('start').onclick=newGame;
 $('resume').onclick=()=>{const sv=loadSaved();if(sv)start(sv,true)};
 $('lobbyBtn').onclick=()=>{save();showScreen('lobby')};
@@ -403,13 +443,13 @@ $('new').onclick=newGame;$('new2').onclick=newGame;$('undo').onclick=undo;
 $('lang').onchange=e=>{cfg.lang=e.target.value;try{localStorage.setItem('wifichess-lang',cfg.lang)}catch(x){}texts()};
 
 /* ---------- Save / restore ---------- */
-function save(){if(!st)return;try{localStorage.setItem('wifichess-game',JSON.stringify({cfg:{game:cfg.game,mode:cfg.mode},st,hist,over:!!result()}))}catch(e){}}
+function save(){if(!st)return;try{localStorage.setItem('wifichess-game',JSON.stringify({cfg:{game:cfg.game,mode:cfg.mode},st,hist,rated,over:!!result()}))}catch(e){}}
 function loadSaved(){try{return JSON.parse(localStorage.getItem('wifichess-game'))}catch(e){return null}}
 function start(d,play){
-  if(d&&d.cfg&&d.st&&GAMES[d.cfg.game]){cfg.game=d.cfg.game;cfg.mode=d.cfg.mode;st=d.st;hist=d.hist||[];view=null;sel=null;endKey=null;
+  if(d&&d.cfg&&d.st&&GAMES[d.cfg.game]){cfg.game=d.cfg.game;cfg.mode=d.cfg.mode;st=d.st;hist=d.hist||[];rated=!!d.rated;view=null;sel=null;endKey=null;
     if(play||d.screen==='play'){showScreen('play');if(cfg.mode==='ai'&&st.turn==='b'&&!result()){thinking=true;render();setTimeout(aiMove,60)}return}}
   showScreen('lobby')}
-window.claude?.hot?.snapshot?.(()=>({cfg:{game:cfg.game,mode:cfg.mode},st,hist,screen}));
+window.claude?.hot?.snapshot?.(()=>({cfg:{game:cfg.game,mode:cfg.mode},st,hist,rated,screen}));
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
 if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:')
   navigator.serviceWorker.register('sw.js').catch(()=>{});
