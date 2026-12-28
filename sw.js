@@ -1,6 +1,6 @@
 // Wifi Chess offline cache: app files are cached on install,
 // fonts are cached the first time they load.
-const CACHE = 'wifi-chess-v7';
+const CACHE = 'wifi-chess-v8';
 const FILES = ['./', './index.html', './manifest.json', './favicon.png', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

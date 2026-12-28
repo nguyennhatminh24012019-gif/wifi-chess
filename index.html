@@ -87,6 +87,7 @@ main{display:flex;justify-content:center;align-items:flex-start;gap:20px;padding
 .pl .cp.b{color:#1c1c1c;text-shadow:0 0 1px #fff8}
 .pl .cx{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#f3dfae;font:700 17px/1 "Noto Serif SC","KaiTi",serif;box-shadow:0 2px 0 #a87a3a}
 .pl .cx.w{color:#c4161c}.pl .cx.b{color:#1d1d1d}
+.over .bust{font:800 24px/1.2 "Baloo 2",system-ui,sans-serif;color:#ff3b30;margin:0 0 14px}.over .bust:empty{display:none}
 .over .elo-line{font:600 17px/1.4 "Be Vietnam Pro",system-ui,sans-serif;color:#ffd84a;margin:0 0 14px}
 .over{position:absolute;inset:0;display:none;place-items:center;background:#0b1030b8;border-radius:18px;text-align:center;padding:20px}
 .over.on{display:grid}
@@ -160,7 +161,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 20px}
     <div class="pl" id="pb"></div>
     <div class="wrap" id="wrap">
       <div id="board" class="board"></div>
-      <div id="over" class="over"><div><div id="spell" class="spell" aria-label="Checkmate"></div><p id="overmsg"></p><p id="elomsg" class="elo-line"></p><button id="new2" data-i="newg">Ván mới</button></div></div>
+      <div id="over" class="over"><div><div id="spell" class="spell" aria-label="Checkmate"></div><p id="overmsg"></p><p id="elomsg" class="elo-line"></p><p id="bustmsg" class="bust"></p><button id="new2" data-i="newg">Ván mới</button></div></div>
     </div>
     <div class="pl" id="pw"></div>
     </div>
@@ -182,9 +183,9 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 20px}
 <script>
 {
 const T={
-  vi:{chess:'Cờ vua',xq:'Cờ tướng',pvp:'2 người',ai:'Đấu với máy',undo:'Đi lại',newg:'Ván mới',turn:'Lượt đi',w:'Trắng',b:'Đen',r:'Đỏ',k:'Đen',win:'{x} thắng!',draw:'Hòa cờ!',think:'Máy đang nghĩ…',foot:'Chạm vào quân để chọn, rồi chạm vào chấm xanh để đi.',start:'Bắt đầu',resume:'Chơi tiếp ván cũ',lobby:'Sảnh',moves:'Các nước đi',p1:'Người chơi 1',p2:'Người chơi 2',name:'Tên',cpu:'Máy',none:'Chưa ăn quân nào',nomoves:'Chưa có nước nào.',viewing:'Đang xem lại nước {n}. Bấm ⏭ để về ván đang chơi.',start0:'Đang xem thế cờ ban đầu.'},
-  en:{chess:'Chess',xq:'Xiangqi',pvp:'2 players',ai:'Vs computer',undo:'Undo',newg:'New game',turn:'Turn',w:'White',b:'Black',r:'Red',k:'Black',win:'{x} wins!',draw:'Draw!',think:'Computer is thinking…',foot:'Tap a piece to select it, then tap a green dot to move.',start:'Start',resume:'Continue last game',lobby:'Lobby',moves:'Moves',p1:'Player 1',p2:'Player 2',name:'Name',cpu:'Computer',none:'No captures yet',nomoves:'No moves yet.',viewing:'Reviewing move {n}. Press ⏭ to return to the game.',start0:'Viewing the starting position.'},
-  zh:{chess:'国际象棋',xq:'中国象棋',pvp:'双人',ai:'人机对战',undo:'悔棋',newg:'新局',turn:'轮到',w:'白方',b:'黑方',r:'红方',k:'黑方',win:'{x}获胜！',draw:'和棋！',think:'电脑思考中…',foot:'点击棋子选中，再点击绿点走棋。',start:'开始',resume:'继续上一局',lobby:'大厅',moves:'棋谱',p1:'玩家 1',p2:'玩家 2',name:'名字',cpu:'电脑',none:'还没有吃子',nomoves:'还没有走棋。',viewing:'正在回看第 {n} 步，按 ⏭ 返回对局。',start0:'正在查看开局局面。'}
+  vi:{chess:'Cờ vua',xq:'Cờ tướng',pvp:'2 người',ai:'Đấu với máy',undo:'Đi lại',newg:'Ván mới',turn:'Lượt đi',w:'Trắng',b:'Đen',r:'Đỏ',k:'Đen',win:'{x} thắng!',draw:'Hòa cờ!',think:'Máy đang nghĩ…',foot:'Chạm vào quân để chọn, rồi chạm vào chấm xanh để đi.',start:'Bắt đầu',resume:'Chơi tiếp ván cũ',lobby:'Sảnh',moves:'Các nước đi',p1:'Người chơi 1',p2:'Người chơi 2',name:'Tên',cpu:'Máy',none:'Chưa ăn quân nào',bust:'{x} còn 0 Elo, THUA CUỘC! Elo được đặt lại về 400.',nomoves:'Chưa có nước nào.',viewing:'Đang xem lại nước {n}. Bấm ⏭ để về ván đang chơi.',start0:'Đang xem thế cờ ban đầu.'},
+  en:{chess:'Chess',xq:'Xiangqi',pvp:'2 players',ai:'Vs computer',undo:'Undo',newg:'New game',turn:'Turn',w:'White',b:'Black',r:'Red',k:'Black',win:'{x} wins!',draw:'Draw!',think:'Computer is thinking…',foot:'Tap a piece to select it, then tap a green dot to move.',start:'Start',resume:'Continue last game',lobby:'Lobby',moves:'Moves',p1:'Player 1',p2:'Player 2',name:'Name',cpu:'Computer',none:'No captures yet',bust:'{x} hit 0 Elo and is OUT! Elo is reset to 400.',nomoves:'No moves yet.',viewing:'Reviewing move {n}. Press ⏭ to return to the game.',start0:'Viewing the starting position.'},
+  zh:{chess:'国际象棋',xq:'中国象棋',pvp:'双人',ai:'人机对战',undo:'悔棋',newg:'新局',turn:'轮到',w:'白方',b:'黑方',r:'红方',k:'黑方',win:'{x}获胜！',draw:'和棋！',think:'电脑思考中…',foot:'点击棋子选中，再点击绿点走棋。',start:'开始',resume:'继续上一局',lobby:'大厅',moves:'棋谱',p1:'玩家 1',p2:'玩家 2',name:'名字',cpu:'电脑',none:'还没有吃子',bust:'{x}的 Elo 归零，彻底失败！Elo 重置为 400。',nomoves:'还没有走棋。',viewing:'正在回看第 {n} 步，按 ⏭ 返回对局。',start0:'正在查看开局局面。'}
 };
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -325,10 +326,12 @@ const eloKey=s=>{const n=s==='w'?cfg.n1:cfg.n2;return n?n.toLowerCase():'#'+s};
 const elos=()=>{try{return JSON.parse(localStorage.getItem('wifichess-elo')||'{}')||{}}catch(e){return{}}};
 const isCpu=s=>cfg.mode==='ai'&&s==='b';
 const eloOf=s=>isCpu(s)?null:(elos()[eloKey(s)]??400);
-function rate(res){if(rated||res.draw)return;rated=true;const E=elos();
-  for(const s of['w','b'])if(!isCpu(s)){const k=eloKey(s);E[k]=Math.max(0,(E[k]??400)+(res.win===s?100:-15))}
-  try{localStorage.setItem('wifichess-elo',JSON.stringify(E))}catch(e){}}
-function eloLine(res){if(!res||res.draw)return'';return['w','b'].filter(s=>!isCpu(s)).map(s=>`${playerName(s)||colorName(s)}: ${eloOf(s)} (${res.win===s?'+100':'−15'})`).join('  ·  ')}
+function rate(res){if(rated||res.draw)return;const E=elos(),info={d:{},bust:[]};
+  for(const s of['w','b'])if(!isCpu(s)){const k=eloKey(s),win=res.win===s;let v=Math.max(0,(E[k]??400)+(win?100:-15));
+    info.d[s]=[v,win?'+100':'−15'];if(v===0){info.bust.push(s);v=400}E[k]=v}
+  rated=info;try{localStorage.setItem('wifichess-elo',JSON.stringify(E))}catch(e){}}
+function eloLine(){if(!rated||!rated.d)return'';return Object.entries(rated.d).map(([s,[v,d]])=>`${playerName(s)||colorName(s)}: ${v} (${d})`).join('  ·  ')}
+function bustLine(){const t=T[cfg.lang];if(!rated||!rated.bust)return'';return rated.bust.map(s=>t.bust.replace('{x}',playerName(s)||colorName(s))).join(' ')}
 function captures(upto){const out={w:[],b:[]};for(let i=0;i<upto;i++){const{st:s,m}=hist[i];const q=s.b[m.tr][m.tc]||(m.ep?s.b[m.fr][m.tc]:null);if(q)out[s.b[m.fr][m.fc][0]].push(q)}
   for(const k in out)out[k].sort((a,b)=>G().val[b[1]]-G().val[a[1]]);return out}
 function playerCards(){const t=T[cfg.lang],caps=captures(view===null?hist.length:view+1),res=result();
@@ -411,13 +414,13 @@ function showEnd(res){
   const key=res?hist.length+':'+JSON.stringify(res):null;
   if(key===endKey){if(res&&msg.textContent)msg.textContent=res.draw?t.draw:t.win.replace('{x}',sideName(res.win));return}
   endKey=key;timers.forEach(clearTimeout);timers=[];
-  sp.innerHTML='';msg.textContent='';$('elomsg').textContent='';$('elomsg').classList.remove('in');msg.classList.remove('in');btn.classList.remove('in');
+  sp.innerHTML='';msg.textContent='';for(const id of['elomsg','bustmsg']){$(id).textContent='';$(id).classList.remove('in')}msg.classList.remove('in');btn.classList.remove('in');
   if(!res)return;
   const text=res.draw?t.draw:t.win.replace('{x}',sideName(res.win));
   const word=res.draw?'':'CHECKMATE';
   sp.innerHTML=[...word].map(ch=>`<span>${ch}</span>`).join('');
   [...sp.children].forEach((el,i)=>timers.push(setTimeout(()=>el.classList.add('in'),500*(i+1))));
-  timers.push(setTimeout(()=>{msg.textContent=text;msg.classList.add('in');$('elomsg').textContent=eloLine(res);$('elomsg').classList.add('in');btn.classList.add('in')},500*(word.length+1)));
+  timers.push(setTimeout(()=>{msg.textContent=text;msg.classList.add('in');$('elomsg').textContent=eloLine();$('elomsg').classList.add('in');$('bustmsg').textContent=bustLine();$('bustmsg').classList.add('in');btn.classList.add('in')},500*(word.length+1)));
 }
 
 /* ---------- Events ---------- */
@@ -446,7 +449,7 @@ $('lang').onchange=e=>{cfg.lang=e.target.value;try{localStorage.setItem('wifiche
 function save(){if(!st)return;try{localStorage.setItem('wifichess-game',JSON.stringify({cfg:{game:cfg.game,mode:cfg.mode},st,hist,rated,over:!!result()}))}catch(e){}}
 function loadSaved(){try{return JSON.parse(localStorage.getItem('wifichess-game'))}catch(e){return null}}
 function start(d,play){
-  if(d&&d.cfg&&d.st&&GAMES[d.cfg.game]){cfg.game=d.cfg.game;cfg.mode=d.cfg.mode;st=d.st;hist=d.hist||[];rated=!!d.rated;view=null;sel=null;endKey=null;
+  if(d&&d.cfg&&d.st&&GAMES[d.cfg.game]){cfg.game=d.cfg.game;cfg.mode=d.cfg.mode;st=d.st;hist=d.hist||[];rated=d.rated||false;view=null;sel=null;endKey=null;
     if(play||d.screen==='play'){showScreen('play');if(cfg.mode==='ai'&&st.turn==='b'&&!result()){thinking=true;render();setTimeout(aiMove,60)}return}}
   showScreen('lobby')}
 window.claude?.hot?.snapshot?.(()=>({cfg:{game:cfg.game,mode:cfg.mode},st,hist,rated,screen}));
